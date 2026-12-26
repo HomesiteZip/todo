@@ -1,0 +1,19 @@
+ok   logged out state
+ok   wrong password message
+ok   login
+['12월 26일 토요일', '할 일', '인쇄소에 견적 메일 보내기', '외주', '포스터 시안 두 가지로 정리해서 클라이언트에게 보내고 일정 다시 확인하기', '외주 · 15:30', '런데이', '&#129336; 운동이라는것', '한 일', '옷장정리', '잘 살아보세']
+ok   sections
+ok   hidden, deleted, ended not shown
+ok   check keeps newer edit
+ok   routine check
+ok   uncheck
+ok   moved between sections
+ok   offline add shows at once
+ok   offline add uploaded later
+['12월 26일 토요일', '할 일', '포스터 시안 두 가지로 정리해서 클라이언트에게 보내고 일정 다시 확인하기', '외주 · 15:30', 'offline-add', '외주', '옷장정리', '잘 살아보세', '한 일', '견적 메일 (제목 바뀜)', '외주', '런데이', '&#129336; 운동이라는것', 'Phone', 'Messages', 'Chrome', '하루집 위젯']
+ok   widget on launcher
+ok   tap on launcher widget
+--------- beginning of main
+12-26 11:47:39.807  4063  4063 I haru    : bind true
+12-26 11:47:41.007  4063  4119 I haru    : logged out
+

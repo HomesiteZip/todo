@@ -1,0 +1,44 @@
+POST /auth/v1/token?grant_type=password 400
+POST /auth/v1/token?grant_type=password 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&deleted=is.false&kind=in.(category,routine) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&kind=eq.todo&data-%3E%3Edate=in.(2026-12-26,2026-12-27) 200
+GET /edit 200
+POST /auth/v1/token?grant_type=refresh_token 200
+GET /rest/v1/haru_items?select=data,updated_at,deleted&id=eq.t1 200
+UPSERT {"user_id": "u1", "id": "t1", "kind": "todo", "data": {"date": "2026-12-26", "title": "견적 메일 (제목 바뀜)", "cat": "c1", "done": true, "order": 1}, "deleted": false, "updated_at": 100000000000000}
+POST /rest/v1/haru_items?on_conflict=user_id,id 201
+GET /rest/v1/haru_items?select=id,kind,data,deleted&deleted=is.false&kind=in.(category,routine) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&kind=eq.todo&data-%3E%3Edate=in.(2026-12-26,2026-12-27) 200
+GET /dump 200
+GET /rest/v1/haru_items?select=data,updated_at,deleted&id=eq.r_r1_2026-12-26 200
+UPSERT {"user_id": "u1", "id": "r_r1_2026-12-26", "kind": "todo", "data": {"date": "2026-12-26", "title": "런데이", "time": "", "cat": "c3", "done": true, "order": 5, "routine": "r1"}, "deleted": false, "updated_at": 1798285726880}
+POST /rest/v1/haru_items?on_conflict=user_id,id 201
+GET /rest/v1/haru_items?select=id,kind,data,deleted&deleted=is.false&kind=in.(category,routine) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&kind=eq.todo&data-%3E%3Edate=in.(2026-12-26,2026-12-27) 200
+GET /dump 200
+GET /rest/v1/haru_items?select=data,updated_at,deleted&id=eq.t3 200
+UPSERT {"user_id": "u1", "id": "t3", "kind": "todo", "data": {"date": "2026-12-26", "title": "옷장정리", "cat": "c2", "done": false, "order": 1}, "deleted": false, "updated_at": 1798285735678}
+POST /rest/v1/haru_items?on_conflict=user_id,id 201
+GET /rest/v1/haru_items?select=id,kind,data,deleted&deleted=is.false&kind=in.(category,routine) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&kind=eq.todo&data-%3E%3Edate=in.(2026-12-26,2026-12-27) 200
+GET /dump 200
+GET /dump 200
+GET /rest/v1/haru_items?select=data,updated_at,deleted&id=eq.7173710f-ec44-4993-a2d4-3608088d2848 200
+UPSERT {"user_id": "u1", "id": "7173710f-ec44-4993-a2d4-3608088d2848", "kind": "todo", "data": {"date": "2026-12-26", "title": "offline-add", "cat": "c1", "done": false, "order": 1798285754789}, "deleted": false, "updated_at": 1798285763166}
+POST /rest/v1/haru_items?on_conflict=user_id,id 201
+GET /rest/v1/haru_items?select=id,kind,data,deleted&deleted=is.false&kind=in.(category,routine) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&kind=eq.todo&data-%3E%3Edate=in.(2026-12-26,2026-12-27) 200
+GET /dump 200
+GET /dump 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&deleted=is.false&kind=in.(category,routine) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&kind=eq.todo&data-%3E%3Edate=in.(2026-12-26,2026-12-27) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&deleted=is.false&kind=in.(category,routine) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&kind=eq.todo&data-%3E%3Edate=in.(2026-12-26,2026-12-27) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&deleted=is.false&kind=in.(category,routine) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&kind=eq.todo&data-%3E%3Edate=in.(2026-12-26,2026-12-27) 200
+GET /rest/v1/haru_items?select=data,updated_at,deleted&id=eq.t3 200
+UPSERT {"user_id": "u1", "id": "t3", "kind": "todo", "data": {"date": "2026-12-26", "title": "옷장정리", "cat": "c2", "done": true, "order": 1}, "deleted": false, "updated_at": 1798285805798}
+POST /rest/v1/haru_items?on_conflict=user_id,id 201
+GET /rest/v1/haru_items?select=id,kind,data,deleted&deleted=is.false&kind=in.(category,routine) 200
+GET /rest/v1/haru_items?select=id,kind,data,deleted&kind=eq.todo&data-%3E%3Edate=in.(2026-12-26,2026-12-27) 200
+GET /dump 200

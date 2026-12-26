@@ -1,0 +1,18 @@
+5e1a35a8b48a13a751fae022f44e0aabcc41749851f6c554842d61d7af66ce72  /tmp/w.apk
+Performing Streamed Install
+Success
+Starting: Intent { cmp=app.haruzip.widget/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: app.haruzip.widget/.MainActivity
+TotalTime: 2133
+WaitTime: 2294
+Complete
+UI hierchary dumped to: /sdcard/r.xml
+text="하루집 위젯"
+text="하루집과 같은 이메일과 비밀번호로 로그인해 주세요."
+text="이메일"
+text="비밀번호"
+text="로그인"
+    versionCode=1 minSdk=31 targetSdk=34
+    versionName=1.0
