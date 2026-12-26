@@ -10,7 +10,7 @@ public class PreviewActivity extends Activity {
   private void tick() {
     if (isFinishing() || !hasWindowFocus() && !shown.isEmpty() && f.getChildCount() == 0) return;
     String now = Core.prefs(this).getAll().toString();
-    if (!now.equals(shown) || f.getChildCount() == 0) { shown = now; f.removeAllViews(); f.addView(TodoWidget.build(this, false).apply(this, f)); }
+    if (!now.equals(shown) || f.getChildCount() == 0) { shown = now; f.removeAllViews(); android.appwidget.AppWidgetHostView h = new android.appwidget.AppWidgetHostView(this); f.addView(h); h.addView(TodoWidget.build(this, false).apply(this, h)); }
     f.postDelayed(this::tick, 500);
   }
 }
