@@ -56,7 +56,6 @@ main { max-width: 1080px; margin: 0 auto; padding: 12px 24px 80px; }
 .cell.off { opacity: .35; }
 .cell.today .d { font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--ink); }
 .cell[aria-pressed="true"] .d { background: var(--ink); color: var(--on-ink); font-weight: 700; }
-.cal-foot { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--sub); }
 
 .list-head { display: flex; align-items: center; gap: 8px; margin: 14px 0 20px; }
 .list-head h2 { font-size: 26px; font-weight: 800; letter-spacing: -.03em; margin-right: auto; }
@@ -166,11 +165,11 @@ dialog.ask { width: min(340px, calc(100vw - 32px)); }
   .top nav { position: fixed; inset: auto 0 0; z-index: 5; background: var(--card); border-top: 1px solid var(--line); padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }
   .top nav button { flex: 1; min-height: 46px; }
   .top nav button[aria-current] { background: var(--hover); }
+  body:has(.add input:focus, #tab-log input:focus) .top nav { display: none; }
   main { padding: 6px 16px calc(110px + env(safe-area-inset-bottom)); }
   .day { display: block; }
   .cal { position: static; padding: 14px 10px; }
   .cal-head { padding-left: 8px; margin-bottom: 6px; }
-  .cal-foot { margin-inline: 8px; }
   .list-head { margin: 22px 0 14px; }
   .list-head h2, .page h2 { font-size: 23px; }
   .filters { grid-template-columns: 1fr 1fr; }
@@ -181,3 +180,30 @@ dialog.ask { width: min(340px, calc(100vw - 32px)); }
 /* 로그인 전 화면 */
 .locked .top nav, .locked .sync { display: none; }
 .login { max-width: 420px; margin: 8vh auto 0; }
+
+/* 할 일 메뉴 (휴대폰에서는 화면 아래에 붙음) */
+dialog.sheet-up { width: min(440px, calc(100vw - 32px)); padding: 14px 24px 24px; border-radius: 32px; }
+.grip { width: 38px; height: 4px; border-radius: 2px; background: var(--sub); opacity: .5; margin: 0 auto 22px; }
+.sheet-up h3 { text-align: center; font-size: 18px; font-weight: 700; margin-bottom: 24px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.act-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; margin-bottom: 26px; }
+.act { display: flex; align-items: center; gap: 13px; min-height: 48px; text-align: left; font-size: 17px; border-radius: 14px; }
+.act-icon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+.act-icon svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pill { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 58px; border-radius: 29px; background: var(--hover); font-size: 17px; }
+.pill span { display: grid; } .pill svg { width: 21px; height: 21px; }
+.wide-btn { width: 100%; margin-top: 14px; min-height: 52px; border-radius: 26px; }
+.pick { row-gap: 2px; justify-items: center; }
+.pick button { width: 42px; height: 42px; border-radius: 50%; font-variant-numeric: tabular-nums; }
+.pick .now { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 700; }
+.pick [aria-pressed="true"] { background: var(--ink); color: var(--on-ink); font-weight: 700; }
+.sub-list { list-style: none; padding: 0; margin-bottom: 8px; }
+.sub-list li { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.sub-list .name { flex: 1; min-width: 0; } .sub-list .tick-box { margin: 0; }
+.sub-add { display: flex; gap: 8px; } .sub-add .btn { flex: none; }
+@media (max-width: 800px) {
+  dialog.sheet-up { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 32px 32px 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); transition: transform .12s; }
+  dialog.sheet-up[open] { animation: rise .2s ease-out; }
+}
+@keyframes rise { from { translate: 0 40%; opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { dialog.sheet-up[open] { animation: none; } }

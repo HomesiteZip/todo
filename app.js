@@ -4,6 +4,7 @@ const $ = (s) => document.querySelector(s);
 const COLORS = ["#FF7A59", "#F5B82E", "#5CC08A", "#5AB0F2", "#9A9BF7", "#F58CB8", "#C79A6B", "#9AA5B4"];
 const COLOR_NAMES = ["주황", "노랑", "초록", "하늘", "보라", "분홍", "갈색", "회색"];
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+const WEEK = [1, 2, 3, 4, 5, 6, 0]; // 월요일부터
 const pad = (n) => String(n).padStart(2, "0");
 const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const toDate = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -29,6 +30,8 @@ function el(tag, props, ...kids) {
 }
 const ICONS = {
   check: "M5 12.5l4.5 4.5L19 7.5", plus: "M12 5v14M5 12h14", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", up: "M5 15l7-7 7 7", down: "M5 9l7 7 7-7",
+  next: "M5 12h14M13 6l6 6-6 6", jump: "M19 7H9a4.5 4.5 0 0 0 0 9h9M14.5 12.5L18 16l-3.5 3.5", subs: "M5 5v12h4M5 9h4M13 9h6M13 17h6", note: "M7 6h10M7 10.5h10M7 15h6",
+  edit: "M5 19l1-4L16 5l3 3L9 18z", trash: "M5 7h14M9.5 7V4.5h5V7M7 7l1 12.5h8L17 7", close: "M6 6l12 12M18 6L6 18",
 };
 function icon(name) {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -260,7 +263,7 @@ const loadScript = (src) => (scripts[src] ||= new Promise((ok, no) => {
 }));
 
 /* ───────── 화면 상태 ───────── */
-let tab = "day", sel = today(), month = sel.slice(0, 7), week = pref.get("week") === "1", adding = null, pendingRender = false;
+let tab = "day", sel = today(), month = sel.slice(0, 7), adding = null, pendingRender = false;
 
 // 이 기기에서 한 번도 로그인하지 않았으면 로그인 화면만 보여줌
 const locked = () => Sync.on && !Sync.user && !pref.get("owner");
@@ -298,36 +301,28 @@ function houseFill(list) {
   return [`background:linear-gradient(to top, ${stops.join(",")})`, ink && `color:${ink}`];
 }
 function renderCal() {
-  const now = today(), base = week ? toDate(sel) : toDate(month + "-01");
-  const start = new Date(base); start.setDate(base.getDate() - base.getDay());
-  const last = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
-  const cells = week ? 7 : Math.ceil((base.getDay() + last) / 7) * 7;
-  const routines = live("routine"), grid = el("div", { class: "grid" }, DOW.map((d) => el("div", { class: "dow" }, d)));
+  const now = today(), base = toDate(month + "-01"), before = (base.getDay() + 6) % 7;
+  const start = new Date(base); start.setDate(1 - before);
+  const cells = Math.ceil((before + new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate()) / 7) * 7;
+  const routines = live("routine"), grid = el("div", { class: "grid" }, WEEK.map((d) => el("div", { class: "dow" }, DOW[d])));
   for (let i = 0; i < cells; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const k = key(d), list = todosOn(k, routines), left = list.filter((t) => !t.data.done).length, [style, ink] = houseFill(list);
     grid.append(el("button", {
-      class: "cell" + (!week && k.slice(0, 7) !== month ? " off" : "") + (k === now ? " today" : "") + (list.length ? " has" : ""),
+      class: "cell" + (k.slice(0, 7) !== month ? " off" : "") + (k === now ? " today" : "") + (list.length ? " has" : ""),
       "aria-pressed": String(k === sel), "aria-label": `${fmt(k)}, ${list.length ? `할 일 ${list.length}개 중 ${left}개 남음` : "할 일 없음"}`,
-      onclick: () => { sel = k; if (!week) month = k.slice(0, 7); adding = null; render(); },
+      onclick: () => { sel = k; month = k.slice(0, 7); adding = null; render(); },
     }, el("span", { class: "box" }, el("span", { class: "house", style }),
       el("span", { class: "n", style: ink }, list.length ? (left ? String(left) : icon("check")) : "")),
       el("span", { class: "d" }, String(d.getDate()))));
   }
-  const move = (n) => {
-    if (week) { sel = shift(sel, n * 7); month = sel.slice(0, 7); adding = null; render(); }
-    else { const d = toDate(month + "-01"); d.setMonth(d.getMonth() + n); month = key(d).slice(0, 7); renderCal(); }
-  };
-  const [y, m] = (week ? sel : month).split("-");
-  let total = 0, done = 0;
-  for (let i = 1, n = new Date(+y, +m, 0).getDate(); i <= n; i++) todosOn(`${y}-${m}-${pad(i)}`, routines).forEach((t) => { total++; if (t.data.done) done++; });
+  const move = (n) => { const d = toDate(month + "-01"); d.setMonth(d.getMonth() + n); month = key(d).slice(0, 7); renderCal(); };
+  const [y, m] = month.split("-");
   $("#cal").replaceChildren(
     el("div", { class: "cal-head" }, el("h2", {}, `${y}년 ${+m}월`),
-      el("button", { class: "chip", onclick: () => { week = !week; pref.set("week", week ? "1" : "0"); if (week) month = sel.slice(0, 7); renderCal(); } }, week ? "월간 보기" : "주간 보기"),
-      el("button", { class: "icon", "aria-label": week ? "지난주" : "지난달", onclick: () => move(-1) }, icon("left")),
-      el("button", { class: "icon", "aria-label": week ? "다음 주" : "다음 달", onclick: () => move(1) }, icon("right"))),
-    grid,
-    el("p", { class: "cal-foot" }, total ? `이번 달 할 일 ${total}개 중 ${done}개를 마쳤어요.` : "이 달에는 아직 할 일이 없어요."));
+      el("button", { class: "icon", "aria-label": "지난달", onclick: () => move(-1) }, icon("left")),
+      el("button", { class: "icon", "aria-label": "다음 달", onclick: () => move(1) }, icon("right"))),
+    grid);
 }
 
 /* ───────── 하루 목록 ───────── */
@@ -413,26 +408,71 @@ const catSelect = (value) => {
 };
 const acts = (...b) => el("div", { class: "acts" }, b);
 
+// 할 일을 누르면 아래에서 올라오는 메뉴
 function editTodo(t) {
-  const title = el("textarea", { class: "input", rows: 2, maxlength: 500 }); title.value = t.data.title;
-  const memo = el("textarea", { class: "input", rows: 2 }); memo.value = t.data.memo || "";
-  const date = el("input", { class: "input", type: "date", value: t.data.date || "" });
-  const time = el("input", { class: "input", type: "time", value: t.data.time || "" });
-  const cat = catSelect(t.data.cat);
-  const store = (extra) => {
-    if (!title.value.trim()) return title.focus();
-    const next = { ...t.data, title: title.value.trim(), memo: memo.value.trim(), date: date.value || null, time: time.value, cat: cat.value, ...extra };
+  const lines = (t.data.memo || "").split("\n").filter((l) => l.trim());
+  const subs = lines.filter((l) => SUB.test(l)), plain = lines.filter((l) => !SUB.test(l)).join("\n");
+  const past = !t.data.date || t.data.date < today();
+  const store = (extra, msg) => {
+    const next = { ...t.data, ...extra };
     if (t.data.routine && next.date !== t.data.date) { // 루틴 항목을 옮기면 원래 날짜 것은 지우고 일반 할 일로
       delete next.routine;
       save([make(t.id, "todo", t.data, true), make(uid(), "todo", next)]);
     } else put(t.id, "todo", next);
-    close(); render();
+    close(); render(); if (msg) toast(msg);
   };
-  open("할 일 고치기", [field("할 일", title), el("div", { class: "two" }, field("날짜", date), field("시간", time)), field("카테고리", cat), field("메모", memo),
-    el("button", { class: "chip", style: "margin:-6px 0 10px -12px", onclick: () => { memo.value += (memo.value && !memo.value.endsWith("\n") ? "\n" : "") + "☐ "; touched = true; memo.focus(); } }, "+ 세부 할 일"),
-    acts(el("button", { class: "btn bad", onclick: () => { remove(t); close(); render(); toast("삭제했어요."); } }, "삭제"),
-      t.data.date && el("button", { class: "btn", onclick: () => store({ date: shift(t.data.date < today() ? today() : t.data.date, t.data.date < today() ? 0 : 1) }) }, t.data.date < today() ? "오늘 하기" : "내일 하기"),
-      el("button", { class: "btn main", onclick: () => store() }, "저장"))]);
+  const moveTo = (k) => store({ date: k }, k === t.data.date ? "" : `${fmt(k)}로 옮겼어요.`);
+  const act = (name, color, label, fn) => el("button", { class: "act", onclick: fn }, el("span", { class: "act-icon", style: `background:${color}` }, icon(name)), label);
+  sheet(t.data.title, [
+    el("div", { class: "act-grid" },
+      act("next", "#7274F3", past ? "오늘 하기" : "내일 하기", () => moveTo(past ? today() : shift(t.data.date, 1))),
+      act("jump", "#7274F3", "다른 날 하기", () => pickDay(t.data.date || today(), moveTo)),
+      act("subs", "#3BA58B", "하위 할 일", () => editSubs(t, subs, (list) => store({ memo: [plain, ...list].filter(Boolean).join("\n") }))),
+      act("note", "#F2B21B", "메모", () => {
+        const memo = el("textarea", { class: "input", rows: 5, "aria-label": "메모" }); memo.value = plain;
+        sheet("메모", [memo, wideSave(() => store({ memo: [memo.value.trim(), ...subs].filter(Boolean).join("\n") }))]); memo.focus();
+      })),
+    el("div", { class: "pills" },
+      el("button", { class: "pill", onclick: () => {
+        const title = el("textarea", { class: "input", rows: 2, maxlength: 500 }), cat = catSelect(t.data.cat); title.value = t.data.title;
+        const time = t.data.time ? el("input", { class: "input", type: "time", value: t.data.time }) : null;
+        sheet("수정하기", [field("할 일", title), field("카테고리", cat), time && field("시간", time),
+          wideSave(() => { const v = title.value.trim(); if (!v) return title.focus(); store({ title: v, cat: cat.value, ...(time ? { time: time.value } : {}) }); })]);
+        title.focus();
+      } }, el("span", { style: "color:#5B8DF6" }, icon("edit")), "수정하기"),
+      el("button", { class: "pill", onclick: () => { remove(t); close(); render(); toast("삭제했어요."); } }, el("span", { style: "color:#F0605A" }, icon("trash")), "삭제하기"))]);
+}
+const wideSave = (fn) => el("button", { class: "btn main wide-btn", onclick: fn }, "저장");
+function sheet(title, kids) { open(title, kids); dlg.className = "sheet-up"; dlg.prepend(el("div", { class: "grip", "aria-hidden": "true" })); dlg.scrollTop = 0; }
+// 손잡이나 제목을 아래로 끌면 닫힘
+let pull = null;
+dlg.addEventListener("touchstart", (e) => { pull = dlg.classList.contains("sheet-up") && dlg.scrollTop <= 0 && !e.target.closest("textarea,input,select") ? e.touches[0].clientY : null; }, { passive: true });
+dlg.addEventListener("touchmove", (e) => { if (pull != null) dlg.style.transform = `translateY(${Math.max(0, e.touches[0].clientY - pull)}px)`; }, { passive: true });
+for (const n of ["touchend", "touchcancel"]) dlg.addEventListener(n, (e) => { if (pull == null) return; const far = e.changedTouches[0].clientY - pull; pull = null; dlg.style.transform = ""; if (n === "touchend" && far > 90) tryClose(); });
+
+function pickDay(from, done) {
+  let m = from.slice(0, 7);
+  const box = el("div");
+  const draw = () => {
+    const base = toDate(m + "-01"), before = (base.getDay() + 6) % 7, last = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+    const go1 = (n) => { base.setMonth(base.getMonth() + n); m = key(base).slice(0, 7); draw(); };
+    box.replaceChildren(el("div", { class: "cal-head" }, el("h2", {}, `${base.getFullYear()}년 ${base.getMonth() + 1}월`),
+      el("button", { class: "icon", "aria-label": "지난달", onclick: () => go1(-1) }, icon("left")), el("button", { class: "icon", "aria-label": "다음 달", onclick: () => go1(1) }, icon("right"))),
+      el("div", { class: "grid pick" }, WEEK.map((d) => el("div", { class: "dow" }, DOW[d])), Array.from({ length: before }, () => el("span")),
+        Array.from({ length: last }, (_, i) => { const k = `${m}-${pad(i + 1)}`; return el("button", { class: k === today() ? "now" : "", "aria-label": fmt(k), "aria-pressed": String(k === from), onclick: () => done(k) }, String(i + 1)); })));
+  };
+  draw(); sheet("다른 날 하기", [box]);
+}
+function editSubs(t, subs, done) {
+  let list = [...subs];
+  const ul = el("ul", { class: "sub-list" }), input = el("input", { class: "input", placeholder: "하위 할 일 입력", "aria-label": "하위 할 일 입력", maxlength: 300, autocomplete: "off", enterkeyhint: "done" });
+  const draw = () => ul.replaceChildren(...list.map((l, i) => { const m = l.match(SUB); return el("li", {}, el("span", { class: "tick-box" }, m[1] === "✓" && icon("check")), el("span", { class: "name" }, m[2]),
+    el("button", { class: "icon", "aria-label": m[2] + " 지우기", onclick: () => { list.splice(i, 1); touched = true; draw(); } }, icon("close"))); }));
+  const add = () => { const v = input.value.trim(); if (v) { list.push("☐ " + v); input.value = ""; draw(); } input.focus(); };
+  draw();
+  sheet("하위 할 일", [ul, el("form", { class: "sub-add", onsubmit: (e) => { e.preventDefault(); add(); } }, input, el("button", { class: "btn" }, "추가")),
+    wideSave(() => { const v = input.value.trim(); if (v) list.push("☐ " + v); done(list); })]);
+  input.focus();
 }
 function editCat(c) {
   let color = c?.data.color || COLORS[cats().length % COLORS.length];
@@ -456,8 +496,8 @@ function editRoutine(r) {
   const mode = el("select", { class: "input", value: r?.data.monthDay ? "m" : "w", onchange: () => draw() }, options([["w", "매주"], ["m", "매월"]]));
   const md = el("input", { class: "input", type: "number", min: 1, max: 31, value: r?.data.monthDay || new Date().getDate() });
   const how = el("div");
-  const draw = () => how.replaceChildren(mode.value === "m" ? field("날짜 (일)", md) : el("div", { class: "days", role: "group", "aria-label": "요일" }, DOW.map((d, i) =>
-    el("button", { type: "button", "aria-pressed": String(days.has(i)), onclick: () => { days.has(i) ? days.delete(i) : days.add(i); draw(); } }, d))));
+  const draw = () => how.replaceChildren(mode.value === "m" ? field("날짜 (일)", md) : el("div", { class: "days", role: "group", "aria-label": "요일" }, WEEK.map((i) =>
+    el("button", { type: "button", "aria-pressed": String(days.has(i)), onclick: () => { days.has(i) ? days.delete(i) : days.add(i); draw(); } }, DOW[i]))));
   draw();
   const stop = () => make(r.id, "routine", { ...r.data, end: shift(today(), -1) }, r.data.start >= today()); // 지난 기록은 남김
   open(r ? "루틴 고치기" : "새 루틴", [field("할 일", title), el("div", { class: "two" }, field("카테고리", cat), field("시간", time)), field("반복", mode), how,
@@ -545,7 +585,7 @@ function renderSet() {
       el("div", { class: "row", style: "margin-top:10px" }, el("button", { class: "btn", onclick: () => editCat() }, "카테고리 추가"))),
     el("div", { class: "panel" }, el("h3", {}, "루틴"),
       rs.length ? el("ul", { class: "cats" }, rs.map((r) => el("li", {}, el("button", { class: "name", onclick: () => editRoutine(r) }, r.data.title, " ",
-        el("small", {}, r.data.monthDay ? `매월 ${r.data.monthDay}일` : r.data.days.length === 7 ? "매일" : "매주 " + [...r.data.days].sort().map((d) => DOW[d]).join(", ")))))) : el("p", {}, "반복하는 일을 등록하면 해당 날짜에 자동으로 나와요."),
+        el("small", {}, r.data.monthDay ? `매월 ${r.data.monthDay}일` : r.data.days.length === 7 ? "매일" : "매주 " + WEEK.filter((d) => r.data.days.includes(d)).map((d) => DOW[d]).join(", ")))))) : el("p", {}, "반복하는 일을 등록하면 해당 날짜에 자동으로 나와요."),
       el("div", { class: "row", style: "margin-top:10px" }, el("button", { class: "btn", onclick: () => editRoutine() }, "루틴 추가"))),
     el("div", { class: "panel" }, el("h3", {}, "화면"), el("div", { class: "row" },
       el("select", { class: "input", "aria-label": "화면 밝기", value: pref.get("theme", ""), onchange: (e) => { pref.set("theme", e.target.value || null); theme(); } }, options([["", "기기 설정 따르기"], ["light", "밝게"], ["dark", "어둡게"]])))));
