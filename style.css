@@ -69,6 +69,10 @@ main { max-width: 1080px; margin: 0 auto; padding: 12px 24px 80px; }
 .cat ul { list-style: none; padding: 0; }
 .todo { display: flex; align-items: flex-start; border-radius: 12px; }
 .todo:hover { background: var(--hover); }
+.todo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.sorting .todo { transition: transform .15s; }
+.sorting .todo:hover { background: none; }
+.sorting .dragging, .sorting .dragging:hover { transition: none; position: relative; z-index: 3; background: var(--card); box-shadow: 0 6px 22px rgb(12 16 24 / .22); cursor: grabbing; }
 .check { width: 44px; height: 44px; display: grid; place-items: center; flex: none; margin-left: -10px; position: relative; }
 .check .house { width: 24px; height: 24px; transition: background .15s; }
 .check svg { width: 14px; height: 14px; stroke-width: 3.2; }

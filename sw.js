@@ -1,5 +1,5 @@
 // 인터넷이 없어도 열리게 해 주는 파일. 온라인이면 항상 최신 파일을 먼저 받습니다.
-const CACHE = "haruzip-v3";
+const CACHE = "haruzip-v4";
 const FILES = ["./", "index.html", "style.css", "app.js", "importer.js", "config.js", "supabase.js", "xlsx.min.js",
   "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 

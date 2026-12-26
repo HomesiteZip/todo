@@ -282,6 +282,7 @@ function render() {
 }
 // 다른 기기에서 내용이 들어왔을 때: 입력 중이면 끝날 때까지 기다림
 function renderSoft() {
+  if (drag) { pendingRender = true; return; } // 끄는 중에는 목록을 다시 그리지 않음
   const a = document.activeElement;
   if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !$("#dlg").contains(a)) { pendingRender = true; if (tab === "day") renderCal(); return; }
   pendingRender = false; render();
@@ -331,7 +332,7 @@ function todoRow(t) {
   const c = catOf(t.data.cat) || NOCAT, done = t.data.done, lines = (t.data.memo || "").split("\n");
   const plain = lines.filter((l) => l && !SUB.test(l)).join("\n");
   const flip = (n) => { patch(t, { memo: lines.map((l, i) => (i === n ? l.replace(SUB, (_, m, x) => (m === "✓" ? "☐ " : "✓ ") + x) : l)).join("\n") }); renderList(); };
-  return el("li", { class: "todo" + (done ? " done" : "") },
+  const li = el("li", { class: "todo" + (done ? " done" : "") },
     el("button", { class: "check", role: "checkbox", "aria-checked": String(!!done), "aria-label": t.data.title, onclick: () => { patch(t, { done: !done }); renderCal(); renderList(); } },
       el("span", { class: "house", style: done ? `background:${tone(c.data.color)}` : "" }), done && el("span", { class: "tickmark", style: `color:${inkOn(c.data.color)}` }, icon("check"))),
     el("div", { class: "main-col" },
@@ -339,8 +340,85 @@ function todoRow(t) {
         el("span", { class: "t" }, t.data.title),
         (t.data.time || t.data.routine) && el("span", { class: "meta" }, [t.data.time, t.data.routine && "루틴"].filter(Boolean).join(" · ")),
         plain && el("span", { class: "meta" }, plain)),
-      lines.map((l, i) => { const m = l.match(SUB); return m && el("button", { class: "sub", role: "checkbox", "aria-checked": String(m[1] === "✓"), onclick: () => flip(i) }, el("span", { class: "tick-box" }, m[1] === "✓" && icon("check")), el("span", {}, m[2])); })));
+      lines.map((l, i) => { const m = l.match(SUB); return m && el("button", { class: "sub", role: "checkbox", "aria-checked": String(m[1] === "✓"), onclick: () => flip(i) }, el("span", { class: "tick-box" }, m[1] === "✓" && icon("check")), el("span", {}, m[2])); })));  li.todo = t;
+  return li;
 }
+
+/* ───────── 끌어서 순서 바꾸기 (같은 카테고리 안에서) ───────── */
+function reorder(list, from, to) {
+  if (from === to) return;
+  list = list.map((t) => items.get(t.id) || t); // 끄는 동안 다른 기기에서 고친 내용이 있으면 그것을 씀
+  const [t] = list.splice(from, 1); list.splice(to, 0, t);
+  const at = (i) => list[i]?.data.order || 0, last = to === list.length - 1;
+  const order = to === 0 ? at(1) - 1 : last ? at(to - 1) + 1 : (at(to - 1) + at(to + 1)) / 2;
+  // 앞뒤 사이에 끼울 자리가 있으면 옮긴 것만, 없으면 묶음 전체에 번호를 새로 매김
+  if ((to === 0 || order > at(to - 1)) && (last || order < at(to + 1))) save([make(t.id, "todo", { ...t.data, order })]);
+  else { const base = at(0); save(list.map((x, i) => make(x.id, "todo", { ...x.data, order: base + i }))); }
+}
+let drag = null, dragEnd = 0;
+(() => {
+  const box = $("#list");
+  const begin = () => {
+    const { li } = drag, ul = li.parentElement;
+    if (!li.isConnected) { drag = null; return; }
+    drag.rows = [...ul.children]; drag.from = drag.to = drag.rows.indexOf(li); drag.scroll = scrollY;
+    drag.tops = drag.rows.map((x) => { const b = x.getBoundingClientRect(); return { mid: b.top + b.height / 2, h: b.height }; });
+    drag.on = true; ul.classList.add("sorting"); li.classList.add("dragging");
+    if (drag.touch) navigator.vibrate?.(15);
+    drag.frame = requestAnimationFrame(follow);
+  };
+  const place = () => {
+    const { rows, tops, from, li } = drag, dy = drag.y - drag.y0 + scrollY - drag.scroll, mid = tops[from].mid + dy, h = tops[from].h;
+    let to = from;
+    while (to < rows.length - 1 && mid > tops[to + 1].mid) to++;
+    while (to > 0 && mid < tops[to - 1].mid) to--;
+    drag.to = to; li.style.transform = `translateY(${dy}px)`;
+    rows.forEach((x, i) => { if (x !== li) x.style.transform = i > from && i <= to ? `translateY(${-h}px)` : i < from && i >= to ? `translateY(${h}px)` : ""; });
+  };
+  const follow = () => { // 화면 끝에 가까이 끌면 천천히 스크롤
+    if (!drag?.on) return;
+    const low = innerHeight - (innerWidth <= 800 ? 130 : 60);
+    if (drag.y < 70) scrollBy(0, -7); else if (drag.y > low) scrollBy(0, 7);
+    place(); drag.frame = requestAnimationFrame(follow);
+  };
+  const finish = (ok) => {
+    if (!drag) return;
+    const d = drag; drag = null; clearTimeout(d.timer);
+    if (!d.on) return;
+    cancelAnimationFrame(d.frame); dragEnd = Date.now();
+    if (ok) reorder(d.rows.map((x) => x.todo), d.from, d.to);
+    pendingRender = false; renderCal(); renderList();
+  };
+  box.addEventListener("pointerdown", (e) => {
+    const li = e.target.closest(".todo");
+    if (drag || !li || e.button || !e.isPrimary || li.parentElement.children.length < 2) return;
+    drag = { li, id: e.pointerId, touch: e.pointerType !== "mouse", x0: e.clientX, y0: e.clientY, y: e.clientY, on: false };
+    if (drag.touch) drag.timer = setTimeout(() => drag && begin(), 320); // 휴대폰은 길게 눌러야 시작해서 스크롤과 섞이지 않음
+  });
+  addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.y = e.clientY;
+    if (drag.on) return;
+    const far = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
+    if (drag.touch) { if (far > 9) finish(false); } else if (far > 5) begin();
+  });
+  addEventListener("pointerup", (e) => { if (drag?.id === e.pointerId) finish(true); });
+  addEventListener("pointercancel", (e) => { if (drag?.id === e.pointerId) finish(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && drag?.on) finish(false); });
+  box.addEventListener("touchmove", (e) => { if (drag?.on) e.preventDefault(); }, { passive: false });
+  box.addEventListener("contextmenu", (e) => { if (e.target.closest(".todo") && (drag?.touch || Date.now() - dragEnd < 500)) e.preventDefault(); });
+  document.addEventListener("click", (e) => { if (Date.now() - dragEnd < 350) { e.preventDefault(); e.stopPropagation(); } }, true); // 놓는 순간 메뉴가 열리지 않게
+  box.addEventListener("keydown", (e) => { // 키보드: Alt + 위/아래
+    const li = e.target.closest(".todo"), step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (!li || !step || !e.altKey) return;
+    e.preventDefault();
+    const rows = [...li.parentElement.children], from = rows.indexOf(li), to = from + step;
+    if (to < 0 || to >= rows.length) return;
+    reorder(rows.map((x) => x.todo), from, to); renderList();
+    [...document.querySelectorAll(".todo")].find((x) => x.todo.id === li.todo.id)?.querySelector(".body").focus();
+  });
+})();
+
 function renderList() {
   if (Sync.loading) { $("#list").replaceChildren(el("p", { class: "sum", style: "margin-top:20px" }, Sync.message || "기록을 불러오는 중이에요.")); return; }
   const list = todosOn(sel), diary = items.get("diary_" + sel), hasDiary = diary && !diary.deleted;
