@@ -1,0 +1,21 @@
+plugins { id "com.android.application" }
+android {
+  namespace "app.haruzip.widget"
+  compileSdk 35
+  defaultConfig { applicationId "app.haruzip.widget"; minSdk 31; targetSdk 34; versionCode 1; versionName "1.0" }
+  buildFeatures { buildConfig true }
+  buildTypes {
+    release {
+      minifyEnabled false
+      buildConfigField "String", "BASE", '"https://ckthhnofpgnjwcuaeahy.supabase.co"'
+      // 공개되어도 되는 anon 키. 기록은 로그인한 본인만 읽을 수 있음
+      buildConfigField "String", "KEY", '"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrdGhobm9mcGduandjdWFlYWh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzczMzQ3ODgsImV4cCI6MjA5MjkxMDc4OH0.wiG_0PWjLBJN6lLysyxJFBVhHona0mVzbxhRwO5qzCY"'
+    }
+    debug {
+      buildConfigField "String", "BASE", '"http://10.0.2.2:8080"'
+      buildConfigField "String", "KEY", '"test"'
+    }
+  }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  lint { abortOnError false; checkReleaseBuilds false }
+}
